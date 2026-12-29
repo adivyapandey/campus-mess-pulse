@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MessPulse — Campus Hostel Mess Feedback</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <a href="#overview" class="brand serif">
+        <span class="brand-mark"></span>
+        MessPulse
+      </a>
+
+      <nav class="side-nav">
+        <a href="#overview" class="nav-item active">Overview</a>
+        <a href="#menu-section" class="nav-item">Weekly Menu</a>
+        <a href="#analytics-section" class="nav-item">Analytics</a>
+        <a href="#feedback-section" class="nav-item">Recent Feedback</a>
+        <a href="#aws-stack" class="nav-item">AWS Architecture</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="eyebrow">Today's Live Menu</p>
+        <p class="sidebar-note" id="sidebar-day">Loading...</p>
+        <button class="btn btn-primary w-full" onclick="openModal()">+ Rate a Meal</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="overview">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">Hostel Mess Pulse · AWS Serverless</span>
+          <h1>Quiet clarity for better hostel meals.</h1>
+          <p class="subtitle" id="last-updated">Syncing with AWS DynamoDB...</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" onclick="loadDashboard()">Refresh</button>
+          <button class="btn btn-primary" onclick="openModal()">Submit Feedback</button>
+        </div>
+      </header>
+
+      <!-- KPI Row -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Average Rating</span>
+          <div class="kpi-value" id="kpi-avg">—</div>
+          <span class="kpi-note">Out of 5.0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Feedbacks</span>
+          <div class="kpi-value" id="kpi-total">—</div>
+          <span class="kpi-note">Stored in DynamoDB</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Top Issue</span>
+          <div class="kpi-value kpi-text" id="kpi-top-issue">—</div>
+          <span class="kpi-note alert">Committee priority</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Resolved Items</span>
+          <div class="kpi-value" id="kpi-resolved">—</div>
+          <span class="kpi-note">Actioned & closed</span>
+        </div>
+      </section>
+
+      <!-- Weekly Menu Section -->
+      <section class="panel section-gap" id="menu-section">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Live Menu</span>
+            <h2 id="menu-day-heading">Today's Hostel Mess Menu</h2>
+          </div>
+          <select id="day-selector" class="select-pill" onchange="renderMenu(this.value)">
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+        </div>
+        <div class="menu-grid" id="menu-grid"></div>
+      </section>
+
+      <!-- Analytics Charts Row -->
+      <section class="charts-grid section-gap" id="analytics-section">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Meal Rating Trend</h3>
+            <span class="badge">Average / 5</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="mealTrendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Issue Breakdown</h3>
+            <span class="badge">By Category</span>
+          </div>
+          <div class="chart-wrap donut-wrap">
+            <canvas id="issueDonutChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feedback Feed + AI Action Card -->
+      <section class="dash-grid section-gap" id="feedback-section">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Recent Feedback</h3>
+            <span class="badge" id="feed-count">0 entries</span>
+          </div>
+          <div class="feed-list" id="feed-list">
+            <p class="muted-text">Loading live feedback from DynamoDB...</p>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="ai-card">
+            <span class="eyebrow light">Amazon Bedrock · AI Digest</span>
+            <h3>Committee Action Summary</h3>
+            <p class="ai-text" id="ai-summary-text">
+              Generate a concise 2-line action digest from the latest hostel mess feedback using Amazon Bedrock.
+            </p>
+            <button class="btn btn-sage w-full" onclick="generateSummary()" id="ai-btn">
+              Generate AI Summary
+            </button>
+          </div>
+
+          <div class="panel" id="aws-stack">
+            <span class="eyebrow">Architecture</span>
+            <h3 style="margin:6px 0 10px;">AWS Free Tier Stack</h3>
+            <ul class="stack-list">
+              <li><strong>Amplify:</strong> Static frontend hosting</li>
+              <li><strong>Lambda:</strong> Serverless API (Function URL)</li>
+              <li><strong>DynamoDB:</strong> <code>mess_feedback</code> table</li>
+              <li><strong>Bedrock:</strong> AI summary with fallback</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span><strong>MessPulse</strong> · Techfest IIT Bombay × AWS ShipIt Challenge</span>
+        <span>Minimalist Glacis UI · Common Hostel Mess Feedback</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <h3>Rate a Hostel Meal</h3>
+      <p class="subtitle">Anonymous feedback saved directly to AWS DynamoDB.</p>
+      <div class="field">
+        <label for="fb-day">Day</label>
+        <select id="fb-day">
+          <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+          <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fb-meal">Meal Type</label>
+        <select id="fb-meal">
+          <option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Rating</label>
+        <div class="stars" id="star-group">
+          <button type="button" class="star-btn" data-val="1">1</button>
+          <button type="button" class="star-btn" data-val="2">2</button>
+          <button type="button" class="star-btn" data-val="3">3</button>
+          <button type="button" class="star-btn active" data-val="4">4</button>
+          <button type="button" class="star-btn" data-val="5">5</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fb-tag">Category</label>
+        <select id="fb-tag">
+          <option>Taste</option><option>Quality</option><option>Hygiene</option><option>Quantity</option><option>Temperature</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fb-comment">Quick Comment</label>
+        <textarea id="fb-comment" rows="3" placeholder="e.g., Rajma was watery today, samosa was crisp..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitFeedback()" id="submit-btn">Submit Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
