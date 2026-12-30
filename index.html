@@ -3,141 +3,149 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MessPulse — Campus Hostel Mess Feedback</title>
+  <title>MessPulse · Hostel Mess Feedback</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar -->
+    <!-- Sidebar -->
     <aside class="sidebar">
-      <a href="#overview" class="brand serif">
-        <span class="brand-mark"></span>
-        MessPulse
-      </a>
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <span class="brand-name">MessPulse</span>
+      </div>
 
-      <nav class="side-nav">
-        <a href="#overview" class="nav-item active">Overview</a>
-        <a href="#menu-section" class="nav-item">Weekly Menu</a>
-        <a href="#analytics-section" class="nav-item">Analytics</a>
-        <a href="#feedback-section" class="nav-item">Recent Feedback</a>
-        <a href="#aws-stack" class="nav-item">AWS Architecture</a>
+      <nav class="nav">
+        <a href="#overview-section" class="nav-link active">Overview</a>
+        <a href="#menu-section" class="nav-link">Weekly Menu</a>
+        <a href="#analytics-section" class="nav-link">Analytics</a>
+        <a href="#feedback-section" class="nav-link">Recent Feedback</a>
+        <a href="#aws-stack" class="nav-link">AWS Architecture</a>
+        <button id="admin-nav-btn" class="nav-link nav-btn" type="button">Admin Access</button>
       </nav>
 
       <div class="sidebar-footer">
-        <p class="eyebrow">Today's Live Menu</p>
-        <p class="sidebar-note" id="sidebar-day">Loading...</p>
-        <button class="btn btn-primary w-full" onclick="openModal()">+ Rate a Meal</button>
+        <div class="live-label">TODAY'S LIVE MENU</div>
+        <div id="sidebar-day-label" class="live-day">Loading menu...</div>
+        <button id="open-modal-btn" class="btn-primary full-width">+ Rate a Meal</button>
+        <div id="admin-status-badge" class="admin-pill hidden">
+          <span>Admin Mode Active</span>
+          <button id="logout-btn" type="button" class="logout-link">Logout</button>
+        </div>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
-    <main class="main-content" id="overview">
-      <!-- Top Header -->
-      <header class="topbar">
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header / Overview -->
+      <section id="overview-section" class="hero">
         <div>
-          <span class="eyebrow">Hostel Mess Pulse · AWS Serverless</span>
+          <div class="eyebrow">HOSTEL MESS PULSE · AWS SERVERLESS</div>
           <h1>Quiet clarity for better hostel meals.</h1>
-          <p class="subtitle" id="last-updated">Syncing with AWS DynamoDB...</p>
+          <p id="sync-status" class="subtitle">Connecting to AWS Lambda &amp; DynamoDB...</p>
         </div>
-        <div class="topbar-actions">
-          <button class="btn btn-outline" onclick="loadDashboard()">Refresh</button>
-          <button class="btn btn-primary" onclick="openModal()">Submit Feedback</button>
-        </div>
-      </header>
-
-      <!-- KPI Row -->
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <span class="kpi-label">Average Rating</span>
-          <div class="kpi-value" id="kpi-avg">—</div>
-          <span class="kpi-note">Out of 5.0</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Total Feedbacks</span>
-          <div class="kpi-value" id="kpi-total">—</div>
-          <span class="kpi-note">Stored in DynamoDB</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Top Issue</span>
-          <div class="kpi-value kpi-text" id="kpi-top-issue">—</div>
-          <span class="kpi-note alert">Committee priority</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Resolved Items</span>
-          <div class="kpi-value" id="kpi-resolved">—</div>
-          <span class="kpi-note">Actioned & closed</span>
+        <div class="hero-actions">
+          <button id="refresh-btn" class="btn-secondary">Refresh</button>
+          <button id="hero-submit-btn" class="btn-primary">Submit Feedback</button>
         </div>
       </section>
 
-      <!-- Weekly Menu Section -->
-      <section class="panel section-gap" id="menu-section">
-        <div class="panel-head">
+      <!-- KPI Grid -->
+      <section class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label">Average Rating</div>
+          <div id="kpi-avg" class="kpi-value">—</div>
+          <div class="kpi-meta">Out of 5.0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Total Feedbacks</div>
+          <div id="kpi-total" class="kpi-value">—</div>
+          <div class="kpi-meta">Stored in DynamoDB</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Top Issue</div>
+          <div id="kpi-issue" class="kpi-value kpi-text">—</div>
+          <div class="kpi-meta alert-text">Committee priority</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Resolved Items</div>
+          <div id="kpi-resolved" class="kpi-value">—</div>
+          <div class="kpi-meta">Actioned &amp; closed</div>
+        </div>
+      </section>
+
+      <!-- Weekly Menu -->
+      <section id="menu-section" class="card menu-card">
+        <div class="section-header">
           <div>
-            <span class="eyebrow">Live Menu</span>
-            <h2 id="menu-day-heading">Today's Hostel Mess Menu</h2>
+            <div class="eyebrow">LIVE MENU</div>
+            <h2 id="menu-heading">Hostel Mess Menu</h2>
           </div>
-          <select id="day-selector" class="select-pill" onchange="renderMenu(this.value)">
-            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          <select id="day-select" class="select-input">
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+            <option value="Sunday">Sunday</option>
           </select>
         </div>
-        <div class="menu-grid" id="menu-grid"></div>
+        <div id="menu-grid" class="menu-grid"></div>
       </section>
 
-      <!-- Analytics Charts Row -->
-      <section class="charts-grid section-gap" id="analytics-section">
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Meal Rating Trend</h3>
-            <span class="badge">Average / 5</span>
+      <!-- Analytics Charts -->
+      <section id="analytics-section" class="analytics-grid">
+        <div class="card chart-card">
+          <div class="section-header">
+            <h2>Meal Rating Trend</h2>
+            <span class="pill">Average / 5</span>
           </div>
           <div class="chart-wrap">
             <canvas id="mealTrendChart"></canvas>
           </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Issue Breakdown</h3>
-            <span class="badge">By Category</span>
+        <div class="card chart-card">
+          <div class="section-header">
+            <h2>Issue Breakdown</h2>
+            <span class="pill">By Category</span>
           </div>
-          <div class="chart-wrap donut-wrap">
+          <div class="chart-wrap">
             <canvas id="issueDonutChart"></canvas>
           </div>
         </div>
       </section>
 
-      <!-- Feedback Feed + AI Action Card -->
-      <section class="dash-grid section-gap" id="feedback-section">
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Recent Feedback</h3>
-            <span class="badge" id="feed-count">0 entries</span>
+      <!-- Feedback + AI Digest -->
+      <section id="feedback-section" class="bottom-grid">
+        <div class="card feedback-card">
+          <div class="section-header">
+            <h2>Recent Feedback</h2>
+            <span id="feedback-count-pill" class="pill">0 entries</span>
           </div>
-          <div class="feed-list" id="feed-list">
+          <div id="feedback-list" class="feedback-list">
             <p class="muted-text">Loading live feedback from DynamoDB...</p>
           </div>
         </div>
 
         <div class="side-stack">
-          <div class="ai-card">
-            <span class="eyebrow light">Amazon Bedrock · AI Digest</span>
-            <h3>Committee Action Summary</h3>
-            <p class="ai-text" id="ai-summary-text">
+          <div class="card ai-card">
+            <div class="eyebrow light">AMAZON BEDROCK · AI DIGEST</div>
+            <h2>Committee Action Summary</h2>
+            <p id="ai-summary-text" class="ai-text">
               Generate a concise 2-line action digest from the latest hostel mess feedback using Amazon Bedrock.
             </p>
-            <button class="btn btn-sage w-full" onclick="generateSummary()" id="ai-btn">
-              Generate AI Summary
-            </button>
+            <button id="ai-summary-btn" class="btn-light full-width">Generate AI Summary</button>
           </div>
 
-          <div class="panel" id="aws-stack">
-            <span class="eyebrow">Architecture</span>
-            <h3 style="margin:6px 0 10px;">AWS Free Tier Stack</h3>
+          <div id="aws-stack" class="card stack-card">
+            <div class="eyebrow">ARCHITECTURE</div>
+            <h3>AWS Free Tier Stack</h3>
             <ul class="stack-list">
               <li><strong>Amplify:</strong> Static frontend hosting</li>
               <li><strong>Lambda:</strong> Serverless API (Function URL)</li>
@@ -148,55 +156,94 @@
         </div>
       </section>
 
+      <!-- Footer (Cleaned) -->
       <footer class="footer">
-        <span><strong>MessPulse</strong> · Techfest IIT Bombay × AWS ShipIt Challenge</span>
-        <span>Minimalist Glacis UI · Common Hostel Mess Feedback</span>
+        <span>MessPulse · Techfest IIT Bombay × AWS ShipIt Challenge</span>
+        <span>Common Hostel Mess Feedback</span>
       </footer>
     </main>
   </div>
 
-  <!-- Feedback Modal -->
-  <div class="modal-backdrop" id="modal">
-    <div class="modal">
-      <h3>Rate a Hostel Meal</h3>
-      <p class="subtitle">Anonymous feedback saved directly to AWS DynamoDB.</p>
-      <div class="field">
-        <label for="fb-day">Day</label>
-        <select id="fb-day">
-          <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-          <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
-        </select>
+  <!-- Feedback Submission Modal -->
+  <div id="feedback-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="section-header">
+        <h2>Submit Meal Feedback</h2>
+        <button id="close-modal-btn" class="icon-btn" type="button">&times;</button>
       </div>
-      <div class="field">
-        <label for="fb-meal">Meal Type</label>
-        <select id="fb-meal">
-          <option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Rating</label>
-        <div class="stars" id="star-group">
-          <button type="button" class="star-btn" data-val="1">1</button>
-          <button type="button" class="star-btn" data-val="2">2</button>
-          <button type="button" class="star-btn" data-val="3">3</button>
-          <button type="button" class="star-btn active" data-val="4">4</button>
-          <button type="button" class="star-btn" data-val="5">5</button>
+      <form id="feedback-form">
+        <div class="form-row">
+          <label>Day
+            <select id="fb-day" class="select-input full-width">
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </label>
+          <label>Meal
+            <select id="fb-meal" class="select-input full-width">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Dinner">Dinner</option>
+            </select>
+          </label>
         </div>
+
+        <div class="form-row">
+          <label>Rating (1–5)
+            <select id="fb-rating" class="select-input full-width">
+              <option value="5">5 - Excellent</option>
+              <option value="4">4 - Good</option>
+              <option value="3">3 - Average</option>
+              <option value="2">2 - Poor</option>
+              <option value="1">1 - Bad</option>
+            </select>
+          </label>
+          <label>Category
+            <select id="fb-tag" class="select-input full-width">
+              <option value="Taste">Taste</option>
+              <option value="Hygiene">Hygiene</option>
+              <option value="Quality">Quality</option>
+              <option value="Quantity">Quantity</option>
+              <option value="Service">Service</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Comment
+          <textarea id="fb-comment" class="text-input" rows="3" placeholder="Share a quick note about the meal..." required></textarea>
+        </label>
+
+        <button id="submit-fb-btn" class="btn-primary full-width" type="submit">Submit Feedback</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="admin-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-sm">
+      <div class="section-header">
+        <h2>Admin Access</h2>
+        <button id="close-admin-btn" class="icon-btn" type="button">&times;</button>
       </div>
-      <div class="field">
-        <label for="fb-tag">Category</label>
-        <select id="fb-tag">
-          <option>Taste</option><option>Quality</option><option>Hygiene</option><option>Quantity</option><option>Temperature</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="fb-comment">Quick Comment</label>
-        <textarea id="fb-comment" rows="3" placeholder="e.g., Rajma was watery today, samosa was crisp..."></textarea>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="submitFeedback()" id="submit-btn">Submit Feedback</button>
-      </div>
+      <p class="modal-note">Sign in with committee credentials to unlock Resolve actions.</p>
+      <form id="admin-login-form">
+        <label>User ID
+          <input id="admin-user" class="text-input" type="text" placeholder="Enter User ID" required />
+        </label>
+        <label>Password
+          <input id="admin-pass" class="text-input" type="password" placeholder="Enter Password" required />
+        </label>
+        <p id="admin-error" class="error-text hidden">Invalid User ID or Password.</p>
+        <button class="btn-primary full-width" type="submit">Sign In</button>
+      </form>
     </div>
   </div>
 

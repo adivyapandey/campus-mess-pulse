@@ -1,17 +1,26 @@
 const API_BASE = "https://4gsr5bggivggfnrmd7ib5gv26e0ntohe.lambda-url.ap-southeast-2.on.aws";
 
+// Demo Admin credentials (change if needed)
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "mess2026";
+
+let isAdmin = sessionStorage.getItem("messpulse_admin") === "true";
+let lastDashboardData = null;
+let trendChart = null;
+let donutChart = null;
+
 const WEEKLY_MENU = {
   Monday: {
-    Breakfast: "Aloo Sandwich, Poha, Tea, Meetha Daliya, Ketchup, Fruit",
-    Lunch: "Rajma, Aloo Beans, Rice, Roti, Salad, Boondi Raita",
-    Snacks: "Samosa, Green Chatni, Imli Chatni, Tea",
-    Dinner: "Arhar Dal, Mix Veg, Rice, Roti, Salad"
+    Breakfast: "Poha, Aloo Paratha, Chai, Milk, Fruit",
+    Lunch: "Rajma Chawal, Roti, Boondi Raita, Salad",
+    Snacks: "Samosa, Imli Chutney, Tea",
+    Dinner: "Mix Veg, Dal Tadka, Rice, Roti, Salad"
   },
   Tuesday: {
-    Breakfast: "Aloo Pyaz Paratha, Bread Butter, Achar, Dahi, Tea, Fruit, Ketchup",
-    Lunch: "Chhole, Aloo Patta Gobhi Matar, Rice, Roti, Salad, Boondi Raita",
-    Snacks: "Chowmein with Extra Veggies, Tea, Ketchup",
-    Dinner: "Palak Paneer, Dal Makhani, Rice, Roti, Salad, Custard"
+    Breakfast: "Idli Sambhar, Coconut Chutney, Chai, Milk",
+    Lunch: "Chole, Jeera Rice, Puri, Onion Salad",
+    Snacks: "Veg Patties, Tea",
+    Dinner: "Palak Paneer, Dal Fry, Rice, Roti, Kheer"
   },
   Wednesday: {
     Breakfast: "Aloo Sandwich, Kala Chana, Boiled Egg, Tea, Milk, Cornflakes, Fruit",
@@ -20,244 +29,318 @@ const WEEKLY_MENU = {
     Dinner: "Arhar Dal, Aloo Phool Gobhi, Rice, Roti, Salad"
   },
   Thursday: {
-    Breakfast: "Methi Paratha, Aloo Sabzi, Bread Butter, Cornflakes, Achar, Tea, Milk, Fruit",
-    Lunch: "Kali Masoor, Aloo Baingan, Rice, Roti, Salad, Mix Raita",
-    Snacks: "Patties/Burger, Ketchup, Tea",
-    Dinner: "Chhole Masala, Aloo Matar, Puri, Roti, Rice, Salad, Gulab Jamun"
+    Breakfast: "Upma, Bread Butter, Chai, Milk, Fruit",
+    Lunch: "Aloo Matar, Dal Makhani, Rice, Roti, Papad",
+    Snacks: "Maggi, Tea",
+    Dinner: "Paneer Butter Masala, Jeera Rice, Roti, Salad"
   },
   Friday: {
-    Breakfast: "Aloo Sandwich, Upma, Boiled Egg, Tea, Milk, Cornflakes, Ketchup, Fruit",
-    Lunch: "Arhar Dal, Mix Veg, Rice, Roti, Salad, Boondi Raita",
-    Snacks: "Vada Sambhar / Fried Idli, Tea",
-    Dinner: "Matar Paneer, Shahi Paneer, Dal Makhani, Rice, Tandoor Atta Roti, Dahi Bhalle, Salad"
+    Breakfast: "Pav Bhaji, Chai, Milk, Banana",
+    Lunch: "Kadi Chawal, Aloo Jeera, Roti, Salad",
+    Snacks: "Aloo Tikki, Tea",
+    Dinner: "Egg Curry / Matar Paneer, Dal, Rice, Roti"
   },
   Saturday: {
-    Breakfast: "Aloo Gobhi Pyaz Paratha, Achar, Bread Butter, Dahi, Tea, Fruit, Ketchup",
-    Lunch: "Dal-Kachodi, Aloo Tamatar, Rice, Roti, Salad, Mix Raita, Kheer",
-    Snacks: "Macaroni/Pasta, Ketchup, Tea",
-    Dinner: "Rajma, Methi Palak Saag, Rice, Roti, Salad"
+    Breakfast: "Chole Bhature, Chai, Curd",
+    Lunch: "Khichdi, Aloo Chokha, Papad, Pickle",
+    Snacks: "Biscuits, Coffee / Tea",
+    Dinner: "Soyabean Curry, Dal Tadka, Rice, Roti, Gulab Jamun"
   },
   Sunday: {
-    Breakfast: "Chhole Bhature, Achar, Tea, Milk, Jalebi / Suji Halwa",
-    Lunch: "Mix Dal, Aloo Tamatar Sabzi, Veg Biryani, Roti, Tomato Chatni, Salad, Boondi Raita",
-    Snacks: "Stuffed Kulcha / Chhole Kulchhe, Tea, Ketchup",
-    Dinner: "Arhar Dal, Egg Curry, Dum Aloo, Rice, Roti, Salad"
+    Breakfast: "Masala Dosa, Sambhar, Chutney, Chai",
+    Lunch: "Veg Biryani, Raita, Mirch Ka Salan",
+    Snacks: "Spring Roll, Tea",
+    Dinner: "Shahi Paneer, Dal Fry, Naan / Roti, Rice"
   }
 };
 
-let selectedRating = 4;
-let mealTrendChart = null;
-let issueDonutChart = null;
-
-const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const todayName = days[new Date().getDay()];
-
-document.getElementById("day-selector").value = todayName;
-document.getElementById("fb-day").value = todayName;
-document.getElementById("sidebar-day").textContent = `${todayName}'s menu active`;
+function getTodayName() {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  return days[new Date().getDay()];
+}
 
 function renderMenu(day) {
-  document.getElementById("menu-day-heading").textContent = `${day}'s Hostel Mess Menu`;
   const menu = WEEKLY_MENU[day] || WEEKLY_MENU.Monday;
-  document.getElementById("menu-grid").innerHTML = Object.entries(menu)
-    .map(([meal, items]) => `
-      <div class="menu-card">
-        <div class="menu-card-head">
-          <strong>${meal}</strong>
-          <button class="btn btn-outline btn-sm" onclick="openModal('${day}','${meal}')">Rate</button>
+  document.getElementById("menu-heading").textContent = `${day}'s Hostel Mess Menu`;
+  document.getElementById("day-select").value = day;
+  const grid = document.getElementById("menu-grid");
+  grid.innerHTML = Object.entries(menu)
+    .map(
+      ([meal, items]) => `
+      <div class="menu-item">
+        <div class="menu-item-top">
+          <h4>${meal}</h4>
+          <button class="rate-chip" onclick="openFeedbackModal('${day}', '${meal}')">Rate</button>
         </div>
         <p>${items}</p>
-      </div>
-    `)
+      </div>`
+    )
     .join("");
 }
 
-function renderCharts(mealAvg, tagCounts) {
-  // Area / Line Chart: Meal Rating Trend
+function updateAdminUI() {
+  const badge = document.getElementById("admin-status-badge");
+  const navBtn = document.getElementById("admin-nav-btn");
+  if (isAdmin) {
+    badge.classList.remove("hidden");
+    navBtn.textContent = "Admin Active";
+  } else {
+    badge.classList.add("hidden");
+    navBtn.textContent = "Admin Access";
+  }
+  if (lastDashboardData) {
+    renderFeedbackList(lastDashboardData.items || []);
+  }
+}
+
+function renderFeedbackList(items) {
+  const listEl = document.getElementById("feedback-list");
+  document.getElementById("feedback-count-pill").textContent = `${items.length} entries`;
+
+  if (!items.length) {
+    listEl.innerHTML = `<p class="muted-text">No feedback submitted yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = items
+    .map((item) => {
+      const isGood = Number(item.rating) >= 4;
+      const isResolved = item.status === "Resolved";
+
+      let actionHtml = "";
+      if (isResolved) {
+        actionHtml = `<span class="status-badge status-resolved">Resolved</span>`;
+      } else if (isAdmin) {
+        actionHtml = `<button class="btn-resolve" onclick="resolveFeedback('${item.id}')">Resolve</button>`;
+      } else {
+        actionHtml = `<span class="status-badge status-open">Open</span>`;
+      }
+
+      return `
+        <div class="feedback-item">
+          <div>
+            <div class="fb-meta">
+              <span class="dot ${isGood ? "dot-good" : "dot-bad"}"></span>
+              <strong>${item.mealType || "Meal"}</strong> · ${item.day || "Today"} · ${item.rating}/5
+              <span class="tag-pill ${isGood ? "good" : ""}">${item.tag || "General"}</span>
+            </div>
+            <div class="fb-comment">${item.comment || ""}</div>
+          </div>
+          ${actionHtml}
+        </div>`;
+    })
+    .join("");
+}
+
+function renderCharts(data) {
   const mealOrder = ["Breakfast", "Lunch", "Snacks", "Dinner"];
-  const mealValues = mealOrder.map(m => mealAvg[m] ?? 0);
+  const mealValues = mealOrder.map((m) => (data.mealAvg && data.mealAvg[m] ? data.mealAvg[m] : 0));
 
   const trendCtx = document.getElementById("mealTrendChart").getContext("2d");
-  if (mealTrendChart) mealTrendChart.destroy();
-  mealTrendChart = new Chart(trendCtx, {
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(trendCtx, {
     type: "line",
     data: {
       labels: mealOrder,
-      datasets: [{
-        label: "Avg Rating",
-        data: mealValues,
-        borderColor: "#1F4D3A",
-        backgroundColor: "rgba(31, 77, 58, 0.12)",
-        borderWidth: 2.5,
-        pointBackgroundColor: "#1F4D3A",
-        pointRadius: 4,
-        tension: 0.35,
-        fill: true
-      }]
+      datasets: [
+        {
+          label: "Avg Rating",
+          data: mealValues,
+          borderColor: "#1d4635",
+          backgroundColor: "rgba(29, 70, 53, 0.12)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 5,
+          pointBackgroundColor: "#1d4635"
+        }
+      ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
       scales: {
-        y: { min: 0, max: 5, grid: { color: "#E6E9E0" } },
-        x: { grid: { display: false } }
-      }
+        y: { min: 0, max: 5 }
+      },
+      plugins: { legend: { display: false } }
     }
   });
 
-  // Donut Chart: Issue Breakdown
-  const labels = Object.keys(tagCounts);
-  const values = Object.values(tagCounts);
+  const tagCounts = data.tagCounts || {};
+  const tagLabels = Object.keys(tagCounts);
+  const tagVals = Object.values(tagCounts);
+
   const donutCtx = document.getElementById("issueDonutChart").getContext("2d");
-  if (issueDonutChart) issueDonutChart.destroy();
-  issueDonutChart = new Chart(donutCtx, {
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(donutCtx, {
     type: "doughnut",
     data: {
-      labels: labels.length ? labels : ["No data"],
-      datasets: [{
-        data: values.length ? values : [1],
-        backgroundColor: ["#1F4D3A", "#D9542B", "#6A8B74", "#C8A96E", "#8FA68E"],
-        borderWidth: 0
-      }]
+      labels: tagLabels,
+      datasets: [
+        {
+          data: tagVals,
+          backgroundColor: ["#1d4635", "#d45d31", "#6c8778", "#9ea99f", "#c98b55"]
+        }
+      ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "66%",
       plugins: {
-        legend: { position: "bottom", labels: { boxWidth: 10, padding: 14, color: "#14201A" } }
+        legend: { position: "bottom" }
       }
     }
   });
-}
-
-// Star rating buttons
-document.querySelectorAll(".star-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    selectedRating = Number(btn.dataset.val);
-    document.querySelectorAll(".star-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-  });
-});
-
-function openModal(day, meal) {
-  if (day) document.getElementById("fb-day").value = day;
-  if (meal) document.getElementById("fb-meal").value = meal;
-  document.getElementById("modal").classList.add("active");
-}
-function closeModal() {
-  document.getElementById("modal").classList.remove("active");
 }
 
 async function loadDashboard() {
+  const statusEl = document.getElementById("sync-status");
   try {
     const res = await fetch(`${API_BASE}/dashboard`);
+    if (!res.ok) throw new Error("API error");
     const data = await res.json();
+    lastDashboardData = data;
 
-    document.getElementById("kpi-avg").textContent = data.avgRating ?? "0.0";
-    document.getElementById("kpi-total").textContent = data.total ?? 0;
-    document.getElementById("kpi-top-issue").textContent = data.topIssue || "None";
-    document.getElementById("kpi-resolved").textContent = data.resolvedCount ?? 0;
-    document.getElementById("feed-count").textContent = `${data.total ?? 0} entries`;
-    document.getElementById("last-updated").textContent =
-      "Live data from DynamoDB · Updated " + new Date().toLocaleTimeString();
+    document.getElementById("kpi-avg").textContent = data.avgRating ?? "0";
+    document.getElementById("kpi-total").textContent = data.total ?? "0";
+    document.getElementById("kpi-issue").textContent = data.topIssue || "None";
+    document.getElementById("kpi-resolved").textContent = data.resolvedCount ?? "0";
 
-    const list = document.getElementById("feed-list");
-    if (!data.items || data.items.length === 0) {
-      list.innerHTML = `<p class="muted-text">No feedback yet. Submit the first one!</p>`;
-    } else {
-      list.innerHTML = data.items
-        .map(item => {
-          const isLow = Number(item.rating) <= 2;
-          const isOpen = item.status !== "Resolved";
-          return `
-            <div class="feed-item">
-              <div>
-                <div class="feed-meta">
-                  <span class="dot ${isLow ? "low" : ""}"></span>
-                  <strong>${item.mealType}</strong>
-                  <span>· ${item.day || ""}</span>
-                  <span>· ${item.rating}/5</span>
-                  <span class="badge ${isOpen ? "open" : ""}">${item.tag}</span>
-                </div>
-                <div class="feed-comment">${item.comment}</div>
-              </div>
-              <div>
-                ${
-                  isOpen
-                    ? `<button class="btn btn-outline btn-sm" onclick="resolveItem('${item.id}')">Resolve</button>`
-                    : `<span class="badge">Resolved</span>`
-                }
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    }
+    const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    statusEl.textContent = `Live data from DynamoDB · Updated ${timeStr}`;
 
-    renderCharts(data.mealAvg || {}, data.tagCounts || {});
+    renderFeedbackList(data.items || []);
+    renderCharts(data);
   } catch (err) {
-    document.getElementById("last-updated").textContent =
-      "Could not connect to AWS Lambda. Check CORS or Function URL.";
+    statusEl.textContent = "Could not connect to AWS Lambda. Check CORS or Function URL.";
+    document.getElementById("feedback-list").innerHTML = `<p class="muted-text">Unable to load feedback right now.</p>`;
   }
 }
 
-async function submitFeedback() {
-  const btn = document.getElementById("submit-btn");
-  const comment = document.getElementById("fb-comment").value.trim();
-  if (!comment) return alert("Please add a quick comment.");
-
-  btn.disabled = true;
-  btn.textContent = "Saving...";
+async function resolveFeedback(id) {
+  if (!isAdmin) return;
   try {
-    await fetch(`${API_BASE}/feedback`, {
+    const res = await fetch(`${API_BASE}/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        day: document.getElementById("fb-day").value,
-        mealType: document.getElementById("fb-meal").value,
-        rating: selectedRating,
-        tag: document.getElementById("fb-tag").value,
-        comment
-      })
+      body: JSON.stringify({ id })
     });
-    document.getElementById("fb-comment").value = "";
-    closeModal();
-    loadDashboard();
+    if (res.ok) {
+      await loadDashboard();
+    }
   } catch (err) {
-    alert("Error submitting feedback.");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Submit Feedback";
+    alert("Could not resolve feedback.");
   }
-}
-
-async function resolveItem(id) {
-  await fetch(`${API_BASE}/resolve`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id })
-  });
-  loadDashboard();
 }
 
 async function generateSummary() {
-  const btn = document.getElementById("ai-btn");
-  const txt = document.getElementById("ai-summary-text");
+  const btn = document.getElementById("ai-summary-btn");
+  const textEl = document.getElementById("ai-summary-text");
   btn.disabled = true;
-  btn.textContent = "Analyzing with Bedrock...";
+  btn.textContent = "Generating...";
   try {
     const res = await fetch(`${API_BASE}/ai-summary`);
     const data = await res.json();
-    txt.textContent = data.summary || "No summary available.";
+    textEl.textContent = data.summary || "No summary available right now.";
+    btn.textContent = "Refresh AI Summary";
   } catch (err) {
-    txt.textContent = "Error fetching AI summary.";
+    textEl.textContent = "Could not reach AI summary endpoint.";
+    btn.textContent = "Generate AI Summary";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Refresh AI Summary";
   }
 }
 
-renderMenu(todayName);
-loadDashboard();
+function openFeedbackModal(day, meal) {
+  if (day) document.getElementById("fb-day").value = day;
+  if (meal) document.getElementById("fb-meal").value = meal;
+  document.getElementById("feedback-modal").classList.remove("hidden");
+}
+
+function closeFeedbackModal() {
+  document.getElementById("feedback-modal").classList.add("hidden");
+}
+
+function openAdminModal() {
+  document.getElementById("admin-error").classList.add("hidden");
+  document.getElementById("admin-modal").classList.remove("hidden");
+}
+
+function closeAdminModal() {
+  document.getElementById("admin-modal").classList.add("hidden");
+}
+
+// Event Listeners
+document.addEventListener("DOMContentLoaded", () => {
+  const today = getTodayName();
+  document.getElementById("sidebar-day-label").textContent = `${today}'s menu active`;
+  renderMenu(today);
+  updateAdminUI();
+  loadDashboard();
+
+  document.getElementById("day-select").addEventListener("change", (e) => renderMenu(e.target.value));
+  document.getElementById("refresh-btn").addEventListener("click", loadDashboard);
+  document.getElementById("ai-summary-btn").addEventListener("click", generateSummary);
+
+  document.getElementById("open-modal-btn").addEventListener("click", () => openFeedbackModal(today, "Lunch"));
+  document.getElementById("hero-submit-btn").addEventListener("click", () => openFeedbackModal(today, "Lunch"));
+  document.getElementById("close-modal-btn").addEventListener("click", closeFeedbackModal);
+
+  document.getElementById("admin-nav-btn").addEventListener("click", () => {
+    if (!isAdmin) openAdminModal();
+  });
+  document.getElementById("close-admin-btn").addEventListener("click", closeAdminModal);
+
+  document.getElementById("logout-btn").addEventListener("click", () => {
+    isAdmin = false;
+    sessionStorage.removeItem("messpulse_admin");
+    updateAdminUI();
+  });
+
+  document.getElementById("admin-login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const u = document.getElementById("admin-user").value.trim();
+    const p = document.getElementById("admin-pass").value.trim();
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      isAdmin = true;
+      sessionStorage.setItem("messpulse_admin", "true");
+      closeAdminModal();
+      e.target.reset();
+      updateAdminUI();
+    } else {
+      document.getElementById("admin-error").classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("feedback-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submit-fb-btn");
+    btn.disabled = true;
+    btn.textContent = "Submitting...";
+
+    const payload = {
+      day: document.getElementById("fb-day").value,
+      mealType: document.getElementById("fb-meal").value,
+      rating: Number(document.getElementById("fb-rating").value),
+      tag: document.getElementById("fb-tag").value,
+      comment: document.getElementById("fb-comment").value.trim()
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        closeFeedbackModal();
+        e.target.reset();
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert("Submission failed.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Submit Feedback";
+    }
+  });
+});
